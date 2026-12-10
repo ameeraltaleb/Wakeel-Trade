@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "Portfolio": {
+      "title": "Portfolio",
+      "description": "User autonomous trading portfolio balances and master control switches.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashBalance": {
+          "type": "number"
+        },
+        "startingCapital": {
+          "type": "number"
+        },
+        "realizedPnl": {
+          "type": "number"
+        },
+        "dailyRealizedPnl": {
+          "type": "number"
+        },
+        "dailyResetDate": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "autoPilotEnabled": {
+          "type": "boolean"
+        },
+        "emergencyStopActive": {
+          "type": "boolean"
+        },
+        "selectedWatchlist": {
+          "type": "array",
+          "description": "Bounded list of up to 20 tracked asset symbols."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cashBalance",
+        "startingCapital",
+        "realizedPnl",
+        "dailyRealizedPnl",
+        "dailyResetDate",
+        "autoPilotEnabled",
+        "emergencyStopActive",
+        "selectedWatchlist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RiskPolicy": {
+      "title": "RiskPolicy",
+      "description": "Strict deterministic risk firewall limits governing autonomous execution.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "maxRiskPerTradePct": {
+          "type": "number"
+        },
+        "maxDailyLossPct": {
+          "type": "number"
+        },
+        "maxOpenPositions": {
+          "type": "number"
+        },
+        "minRiskRewardRatio": {
+          "type": "number"
+        },
+        "minTeamConfidence": {
+          "type": "number"
+        },
+        "allowCrypto": {
+          "type": "boolean"
+        },
+        "allowStocks": {
+          "type": "boolean"
+        },
+        "allowForex": {
+          "type": "boolean"
+        },
+        "trailingStopEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "maxRiskPerTradePct",
+        "maxDailyLossPct",
+        "maxOpenPositions",
+        "minRiskRewardRatio",
+        "minTeamConfidence",
+        "allowCrypto",
+        "allowStocks",
+        "allowForex",
+        "trailingStopEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AIEmployee": {
+      "title": "AIEmployee",
+      "description": "Configurable AI trading desk role (technical analyst, news analyst, or trade executor).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["technical", "news", "executor"],
+          "maxLength": 20
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "hired": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string",
+          "enum": ["conservative", "balanced", "aggressive"],
+          "maxLength": 20
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["15m", "1h", "4h", "1d"],
+          "maxLength": 10
+        },
+        "voteWeight": {
+          "type": "number"
+        },
+        "customMandate": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "decisionsCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "role",
+        "name",
+        "title",
+        "hired",
+        "active",
+        "style",
+        "timeframe",
+        "voteWeight",
+        "customMandate",
+        "decisionsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "Autonomous trade execution record with entry, stops, targets, and P&L.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "assetName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "market": {
+          "type": "string",
+          "enum": ["crypto", "stocks", "forex"],
+          "maxLength": 16
+        },
+        "exchange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "side": {
+          "type": "string",
+          "enum": ["BUY", "SELL"],
+          "maxLength": 8
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed", "blocked"],
+          "maxLength": 16
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "currentPrice": {
+          "type": "number"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "notionalValue": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "takeProfit": {
+          "type": "number"
+        },
+        "riskAmount": {
+          "type": "number"
+        },
+        "realizedPnl": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "closeReason": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "decisionLogId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "executionRoute": {
+          "type": "string",
+          "enum": ["autonomous_engine", "exchange_bridge"],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "symbol",
+        "assetName",
+        "market",
+        "exchange",
+        "side",
+        "status",
+        "entryPrice",
+        "currentPrice",
+        "exitPrice",
+        "quantity",
+        "notionalValue",
+        "stopLoss",
+        "takeProfit",
+        "riskAmount",
+        "realizedPnl",
+        "confidence",
+        "closeReason",
+        "decisionLogId",
+        "executionRoute",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DecisionLog": {
+      "title": "DecisionLog",
+      "description": "Immutable audit record of the 3-agent collaborative trading committee meeting.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "market": {
+          "type": "string",
+          "enum": ["crypto", "stocks", "forex"],
+          "maxLength": 16
+        },
+        "exchange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "finalAction": {
+          "type": "string",
+          "enum": ["BUY", "SELL", "HOLD", "BLOCKED"],
+          "maxLength": 16
+        },
+        "consensusScore": {
+          "type": "number"
+        },
+        "technicalVerdict": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "technicalSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "newsVerdict": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "newsSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "newsSources": {
+          "type": "array",
+          "description": "Bounded list of up to 8 grounded web news sources."
+        },
+        "executorVerdict": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "executorSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "riskFirewallPassed": {
+          "type": "boolean"
+        },
+        "riskFirewallReason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "proposedEntry": {
+          "type": "number"
+        },
+        "proposedStopLoss": {
+          "type": "number"
+        },
+        "proposedTakeProfit": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "symbol",
+        "market",
+        "exchange",
+        "finalAction",
+        "consensusScore",
+        "technicalVerdict",
+        "technicalSummary",
+        "newsVerdict",
+        "newsSummary",
+        "newsSources",
+        "executorVerdict",
+        "executorSummary",
+        "riskFirewallPassed",
+        "riskFirewallReason",
+        "proposedEntry",
+        "proposedStopLoss",
+        "proposedTakeProfit",
+        "createdAt"
+      ]
+    },
+    "PublicShowcaseSection": {
+      "title": "PublicShowcaseSection",
+      "description": "Sanitized percentage-only public showcase documents (summary, employees, trades, decisions) readable without authentication and writable only by the verified owner.",
+      "type": "object",
+      "properties": {
+        "totalReturnPct": { "type": "number" },
+        "winRatePct": { "type": "number" },
+        "profitFactor": { "type": "number" },
+        "openTradesCount": { "type": "number" },
+        "closedTradesCount": { "type": "number" },
+        "blockedTradesCount": { "type": "number" },
+        "autoPilotActive": { "type": "boolean" },
+        "payloadJson": { "type": "string", "maxLength": 64000 },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAtMs", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/publicShowcase/{sectionId}": {
+      "schema": { "$ref": "#/entities/PublicShowcaseSection" },
+      "description": "Fixed sanitized showcase sections (summary, employees, trades, decisions) for the public read-only website."
+    },
+    "/portfolios/{userId}": {
+      "schema": { "$ref": "#/entities/Portfolio" },
+      "description": "Per-user autonomous trading portfolio state and master controls."
+    },
+    "/riskPolicies/{userId}": {
+      "schema": { "$ref": "#/entities/RiskPolicy" },
+      "description": "Per-user deterministic risk firewall limits."
+    },
+    "/aiEmployees/{employeeDocId}": {
+      "schema": { "$ref": "#/entities/AIEmployee" },
+      "description": "Hired and configurable AI trading employees (3 collaborative roles per user)."
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/Trade" },
+      "description": "Autonomous trade execution records (open, closed, or risk-blocked)."
+    },
+    "/decisionLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DecisionLog" },
+      "description": "Immutable audit logs of collaborative 3-agent committee deliberations."
+    }
+  }
+}

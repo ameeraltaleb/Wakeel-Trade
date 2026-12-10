@@ -1,0 +1,372 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives — Private Single-Owner Lockdown
+    function isPrivateOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ameeraltaleb@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMarket(m) {
+      return m is string && m.size() <= 16 && m in ['crypto', 'stocks', 'forex'];
+    }
+
+    function isValidWatchlist(listVal) {
+      return listVal is list
+        && listVal.size() >= 1
+        && listVal.size() <= 20
+        && listVal[0] is string
+        && listVal[0].size() >= 1
+        && listVal[0].size() <= 24;
+    }
+
+    function isValidNewsSources(listVal) {
+      return listVal is list
+        && listVal.size() <= 8
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 280));
+    }
+
+    // Validation Blueprint: PublicShowcase Section (Sanitized Percentage-Only Public Read)
+    function isValidPublicShowcaseSection(data, sectionId) {
+      return (
+        sectionId == 'summary'
+          && data.keys().hasAll([
+            'totalReturnPct', 'winRatePct', 'profitFactor',
+            'openTradesCount', 'closedTradesCount', 'blockedTradesCount',
+            'autoPilotActive', 'updatedAtMs', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'totalReturnPct', 'winRatePct', 'profitFactor',
+            'openTradesCount', 'closedTradesCount', 'blockedTradesCount',
+            'autoPilotActive', 'updatedAtMs', 'updatedAt'
+          ])
+          && data.totalReturnPct is number
+          && data.winRatePct is number && data.winRatePct >= 0 && data.winRatePct <= 100
+          && data.profitFactor is number && data.profitFactor >= 0
+          && data.openTradesCount is number && data.openTradesCount >= 0
+          && data.closedTradesCount is number && data.closedTradesCount >= 0
+          && data.blockedTradesCount is number && data.blockedTradesCount >= 0
+          && data.autoPilotActive is bool
+          && data.updatedAtMs is number
+          && data.updatedAt is timestamp
+      ) || (
+        sectionId in ['employees', 'trades', 'decisions']
+          && data.keys().hasAll(['payloadJson', 'updatedAtMs', 'updatedAt'])
+          && data.keys().hasOnly(['payloadJson', 'updatedAtMs', 'updatedAt'])
+          && data.payloadJson is string
+          && data.payloadJson.size() >= 2
+          && data.payloadJson.size() <= 64000
+          && data.updatedAtMs is number
+          && data.updatedAt is timestamp
+      );
+    }
+
+    // Validation Blueprint: Portfolio
+    function isValidPortfolio(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cashBalance', 'startingCapital', 'realizedPnl',
+          'dailyRealizedPnl', 'dailyResetDate', 'autoPilotEnabled',
+          'emergencyStopActive', 'selectedWatchlist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cashBalance', 'startingCapital', 'realizedPnl',
+          'dailyRealizedPnl', 'dailyResetDate', 'autoPilotEnabled',
+          'emergencyStopActive', 'selectedWatchlist', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.cashBalance is number && data.cashBalance >= 0 && data.cashBalance <= 100000000
+        && data.startingCapital is number && data.startingCapital >= 1000 && data.startingCapital <= 100000000
+        && data.realizedPnl is number
+        && data.dailyRealizedPnl is number
+        && data.dailyResetDate is string && data.dailyResetDate.size() == 10 && data.dailyResetDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.autoPilotEnabled is bool
+        && data.emergencyStopActive is bool
+        && isValidWatchlist(data.selectedWatchlist)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RiskPolicy
+    function isValidRiskPolicy(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'maxRiskPerTradePct', 'maxDailyLossPct', 'maxOpenPositions',
+          'minRiskRewardRatio', 'minTeamConfidence', 'allowCrypto', 'allowStocks',
+          'allowForex', 'trailingStopEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'maxRiskPerTradePct', 'maxDailyLossPct', 'maxOpenPositions',
+          'minRiskRewardRatio', 'minTeamConfidence', 'allowCrypto', 'allowStocks',
+          'allowForex', 'trailingStopEnabled', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.maxRiskPerTradePct is number && data.maxRiskPerTradePct >= 0.25 && data.maxRiskPerTradePct <= 5
+        && data.maxDailyLossPct is number && data.maxDailyLossPct >= 1 && data.maxDailyLossPct <= 15
+        && data.maxOpenPositions is number && data.maxOpenPositions >= 1 && data.maxOpenPositions <= 10
+        && data.minRiskRewardRatio is number && data.minRiskRewardRatio >= 1 && data.minRiskRewardRatio <= 5
+        && data.minTeamConfidence is number && data.minTeamConfidence >= 50 && data.minTeamConfidence <= 95
+        && data.allowCrypto is bool
+        && data.allowStocks is bool
+        && data.allowForex is bool
+        && data.trailingStopEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AIEmployee
+    function isValidAIEmployee(data) {
+      return data.keys().hasAll([
+          'ownerId', 'role', 'name', 'title', 'hired', 'active', 'style',
+          'timeframe', 'voteWeight', 'customMandate', 'decisionsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'role', 'name', 'title', 'hired', 'active', 'style',
+          'timeframe', 'voteWeight', 'customMandate', 'decisionsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.role is string && data.role.size() <= 20 && data.role in ['technical', 'news', 'executor']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.hired is bool
+        && data.active is bool
+        && data.style is string && data.style.size() <= 20 && data.style in ['conservative', 'balanced', 'aggressive']
+        && data.timeframe is string && data.timeframe.size() <= 10 && data.timeframe in ['15m', '1h', '4h', '1d']
+        && data.voteWeight is number && data.voteWeight >= 10 && data.voteWeight <= 60
+        && data.customMandate is string && data.customMandate.size() <= 500
+        && data.decisionsCount is number && data.decisionsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DecisionLog
+    function isValidDecisionLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'symbol', 'market', 'exchange', 'finalAction',
+          'consensusScore', 'technicalVerdict', 'technicalSummary',
+          'newsVerdict', 'newsSummary', 'newsSources', 'executorVerdict',
+          'executorSummary', 'riskFirewallPassed', 'riskFirewallReason',
+          'proposedEntry', 'proposedStopLoss', 'proposedTakeProfit', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'symbol', 'market', 'exchange', 'finalAction',
+          'consensusScore', 'technicalVerdict', 'technicalSummary',
+          'newsVerdict', 'newsSummary', 'newsSources', 'executorVerdict',
+          'executorSummary', 'riskFirewallPassed', 'riskFirewallReason',
+          'proposedEntry', 'proposedStopLoss', 'proposedTakeProfit', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+        && isValidMarket(data.market)
+        && data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 40
+        && data.finalAction is string && data.finalAction.size() <= 16 && data.finalAction in ['BUY', 'SELL', 'HOLD', 'BLOCKED']
+        && data.consensusScore is number && data.consensusScore >= 0 && data.consensusScore <= 100
+        && data.technicalVerdict is string && data.technicalVerdict.size() <= 40
+        && data.technicalSummary is string && data.technicalSummary.size() <= 800
+        && data.newsVerdict is string && data.newsVerdict.size() <= 40
+        && data.newsSummary is string && data.newsSummary.size() <= 800
+        && isValidNewsSources(data.newsSources)
+        && data.executorVerdict is string && data.executorVerdict.size() <= 40
+        && data.executorSummary is string && data.executorSummary.size() <= 800
+        && data.riskFirewallPassed is bool
+        && data.riskFirewallReason is string && data.riskFirewallReason.size() <= 400
+        && data.proposedEntry is number && data.proposedEntry >= 0
+        && data.proposedStopLoss is number && data.proposedStopLoss >= 0
+        && data.proposedTakeProfit is number && data.proposedTakeProfit >= 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: Trade
+    function isValidTrade(data) {
+      return data.keys().hasAll([
+          'ownerId', 'symbol', 'assetName', 'market', 'exchange', 'side',
+          'status', 'entryPrice', 'currentPrice', 'exitPrice', 'quantity',
+          'notionalValue', 'stopLoss', 'takeProfit', 'riskAmount',
+          'realizedPnl', 'confidence', 'closeReason', 'decisionLogId',
+          'executionRoute', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'symbol', 'assetName', 'market', 'exchange', 'side',
+          'status', 'entryPrice', 'currentPrice', 'exitPrice', 'quantity',
+          'notionalValue', 'stopLoss', 'takeProfit', 'riskAmount',
+          'realizedPnl', 'confidence', 'closeReason', 'decisionLogId',
+          'executionRoute', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+        && data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 80
+        && isValidMarket(data.market)
+        && data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 40
+        && data.side is string && data.side.size() <= 8 && data.side in ['BUY', 'SELL']
+        && data.status is string && data.status.size() <= 16 && data.status in ['open', 'closed', 'blocked']
+        && data.entryPrice is number && data.entryPrice >= 0
+        && data.currentPrice is number && data.currentPrice >= 0
+        && data.exitPrice is number && data.exitPrice >= 0
+        && data.quantity is number && data.quantity >= 0
+        && data.notionalValue is number && data.notionalValue >= 0
+        && data.stopLoss is number && data.stopLoss >= 0
+        && data.takeProfit is number && data.takeProfit >= 0
+        && data.riskAmount is number && data.riskAmount >= 0
+        && data.realizedPnl is number
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.closeReason is string && data.closeReason.size() <= 160
+        && isValidId(data.decisionLogId)
+        && data.executionRoute is string && data.executionRoute.size() <= 24 && data.executionRoute in ['autonomous_engine', 'exchange_bridge']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: /publicShowcase/{sectionId} (Sanitized Read-Only Public Showcase)
+    match /publicShowcase/{sectionId} {
+      allow get: if isValidId(sectionId) && sectionId in ['summary', 'employees', 'trades', 'decisions'];
+      allow list: if false;
+      allow create, update: if isPrivateOwner()
+        && isValidId(sectionId)
+        && sectionId in ['summary', 'employees', 'trades', 'decisions']
+        && isValidPublicShowcaseSection(incoming(), sectionId)
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Collection: /portfolios/{userId}
+    match /portfolios/{userId} {
+      allow get: if isPrivateOwner() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isPrivateOwner()
+        && isValidId(userId)
+        && isValidPortfolio(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isPrivateOwner()
+        && isValidId(userId)
+        && isValidPortfolio(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().startingCapital == existing().startingCapital
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cashBalance', 'realizedPnl', 'dailyRealizedPnl', 'dailyResetDate',
+          'autoPilotEnabled', 'emergencyStopActive', 'selectedWatchlist', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Collection: /riskPolicies/{userId}
+    match /riskPolicies/{userId} {
+      allow get: if isPrivateOwner() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isPrivateOwner()
+        && isValidId(userId)
+        && isValidRiskPolicy(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isPrivateOwner()
+        && isValidId(userId)
+        && isValidRiskPolicy(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'maxRiskPerTradePct', 'maxDailyLossPct', 'maxOpenPositions',
+          'minRiskRewardRatio', 'minTeamConfidence', 'allowCrypto',
+          'allowStocks', 'allowForex', 'trailingStopEnabled', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Collection: /aiEmployees/{employeeDocId}
+    match /aiEmployees/{employeeDocId} {
+      allow get: if isPrivateOwner() && isValidId(employeeDocId) && existing().ownerId == request.auth.uid;
+      allow list: if isPrivateOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isPrivateOwner()
+        && isValidId(employeeDocId)
+        && isValidAIEmployee(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isPrivateOwner()
+        && isValidId(employeeDocId)
+        && isValidAIEmployee(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'hired', 'active', 'style', 'timeframe', 'voteWeight',
+            'customMandate', 'decisionsCount', 'updatedAt'
+          ]) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['decisionsCount', 'updatedAt'])
+            && incoming().decisionsCount == existing().decisionsCount + 1)
+        );
+      allow delete: if false;
+    }
+
+    // Collection: /decisionLogs/{logId} (Immutable Audit Trail)
+    match /decisionLogs/{logId} {
+      allow get: if isPrivateOwner() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isPrivateOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isPrivateOwner()
+        && isValidId(logId)
+        && isValidDecisionLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Collection: /trades/{tradeId}
+    match /trades/{tradeId} {
+      allow get: if isPrivateOwner() && isValidId(tradeId) && existing().ownerId == request.auth.uid;
+      allow list: if isPrivateOwner() && existing().ownerId == request.auth.uid;
+      allow create: if isPrivateOwner()
+        && isValidId(tradeId)
+        && isValidTrade(incoming())
+        && incoming().status in ['open', 'blocked']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/decisionLogs/$(incoming().decisionLogId))
+        && get(/databases/$(database)/documents/decisionLogs/$(incoming().decisionLogId)).data.ownerId == request.auth.uid;
+      allow update: if isPrivateOwner()
+        && isValidId(tradeId)
+        && isValidTrade(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().decisionLogId == existing().decisionLogId
+        && incoming().updatedAt == request.time
+        && existing().status == 'open'
+        && incoming().status == 'closed'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'currentPrice', 'exitPrice', 'realizedPnl', 'closeReason', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
