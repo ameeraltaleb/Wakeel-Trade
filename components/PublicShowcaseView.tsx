@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   FileText,
   Lock,
@@ -19,10 +20,29 @@ import {
   Timeframe,
   TradeRecord,
 } from '@/lib/types';
-import Office3DScene from './Office3DScene';
-import InteractiveMarketChart from './InteractiveMarketChart';
 import PublicTradesLedger from './PublicTradesLedger';
 import PWAInstallButton from './PWAInstallButton';
+
+const Office3DScene = dynamic(() => import('./Office3DScene'), {
+  ssr: false,
+  loading: () => (
+    <div className="bg-[#111827] border border-slate-800 rounded-lg h-[460px] flex items-center justify-center text-xs text-slate-400">
+      جارٍ تهيئة مشهد المكتب ثلاثي الأبعاد...
+    </div>
+  ),
+});
+
+const InteractiveMarketChart = dynamic(
+  () => import('./InteractiveMarketChart'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-[#111827] border border-slate-800 rounded-lg h-[420px] flex items-center justify-center text-xs text-slate-400">
+        جارٍ تحميل الرسم البياني التفاعلي...
+      </div>
+    ),
+  }
+);
 
 function verdictAr(v: string): { label: string; color: string } {
   switch (v) {

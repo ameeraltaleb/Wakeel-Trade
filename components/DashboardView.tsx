@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import {
   Loader2,
   ExternalLink,
@@ -23,9 +24,28 @@ import {
   Timeframe,
   TradeRecord,
 } from '@/lib/types';
-import Office3DScene from './Office3DScene';
-import InteractiveMarketChart from './InteractiveMarketChart';
 import IntegratedTradesLedger from './IntegratedTradesLedger';
+
+const Office3DScene = dynamic(() => import('./Office3DScene'), {
+  ssr: false,
+  loading: () => (
+    <div className="bg-[#111827] border border-slate-800 rounded-lg h-[460px] flex items-center justify-center text-xs text-slate-400">
+      جارٍ تهيئة مشهد المكتب ثلاثي الأبعاد...
+    </div>
+  ),
+});
+
+const InteractiveMarketChart = dynamic(
+  () => import('./InteractiveMarketChart'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-[#111827] border border-slate-800 rounded-lg h-[420px] flex items-center justify-center text-xs text-slate-400">
+        جارٍ تحميل الرسم البياني التفاعلي...
+      </div>
+    ),
+  }
+);
 
 interface DashboardViewProps {
   portfolio: PortfolioData;
